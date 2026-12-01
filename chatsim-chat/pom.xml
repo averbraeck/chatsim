@@ -9,4 +9,30 @@
   <packaging>war</packaging>
   <name>ChatSim chat</name>
   <description>ChatSim chat (public WAR)</description>
+  
+  <dependencies>
+    <dependency>
+      <groupId>org.chatsim</groupId>
+      <artifactId>chatsim-common</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.platform</groupId>
+      <artifactId>jakarta.jakartaee-web-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.servlet.jsp.jstl</groupId>
+      <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.glassfish.web</groupId>
+      <artifactId>jakarta.servlet.jsp.jstl</artifactId>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- chat.war -> /chat. Rename to ROOT.war (or change finalName) to serve at "/". -->
+    <finalName>chat</finalName>
+  </build>
+
 </project>
