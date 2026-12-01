@@ -8,4 +8,120 @@
   <artifactId>chatsim-common</artifactId>
   <name>ChatSim common classes</name>
   <description>ChatSim common (DB, config, clock, security)</description>
+  
+  <dependencies>
+    <dependency>
+      <groupId>jakarta.platform</groupId>
+      <artifactId>jakarta.jakartaee-web-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.zaxxer</groupId>
+      <artifactId>HikariCP</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.mariadb.jdbc</groupId>
+      <artifactId>mariadb-java-client</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>at.favre.lib</groupId>
+      <artifactId>bcrypt</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.jooq</groupId>
+      <artifactId>jooq</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.google.code.gson</groupId>
+      <artifactId>gson</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-jdk14</artifactId>
+    </dependency>
+  </dependencies>
+
+  <profiles>
+    <!--
+      Generates the jOOQ classes (org.chatsim.common.jooq.*) from the LIVE database into src/main/java.
+      Run once after loading db/schema.sql, and again after every schema change; commit the result.
+        mvn -Pcodegen -pl chatsim-common generate-sources -Dcodegen.db.password=...
+      Normal builds do not need a database for this: they just compile the checked-in generated code.
+    -->
+    <profile>
+      <id>codegen</id>
+      <properties>
+        <codegen.db.url>jdbc:mariadb://localhost:3306/chatsim</codegen.db.url>
+        <codegen.db.user>chatsim</codegen.db.user>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.jooq</groupId>
+            <artifactId>jooq-codegen-maven</artifactId>
+            <executions>
+              <execution>
+                <id>jooq-codegen</id>
+                <phase>generate-sources</phase>
+                <goals>
+                  <goal>generate</goal>
+                </goals>
+              </execution>
+            </executions>
+            <dependencies>
+              <dependency>
+                <groupId>org.mariadb.jdbc</groupId>
+                <artifactId>mariadb-java-client</artifactId>
+                <version>${mariadb.version}</version>
+              </dependency>
+            </dependencies>
+            <configuration>
+              <jdbc>
+                <driver>org.mariadb.jdbc.Driver</driver>
+                <url>${codegen.db.url}</url>
+                <user>${codegen.db.user}</user>
+                <password>${codegen.db.password}</password>
+              </jdbc>
+              <generator>
+                <name>org.jooq.codegen.JavaGenerator</name>
+                <database>
+                  <name>org.jooq.meta.mariadb.MariaDBDatabase</name>
+                  <inputSchema>chatsim</inputSchema>
+                  <!-- generated SQL is not prefixed with "chatsim.", so the schema name may differ per server -->
+                  <outputSchemaToDefault>true</outputSchemaToDefault>
+                  <includes>.*</includes>
+                  <forcedTypes>
+                    <!-- is_active, is_npc, is_scripted: TINYINT(1) -> Boolean -->
+                    <forcedType>
+                      <name>BOOLEAN</name>
+                      <includeExpression>.*\.is_.*</includeExpression>
+                      <includeTypes>(?i)TINYINT.*</includeTypes>
+                    </forcedType>
+                  </forcedTypes>
+                </database>
+                <generate>
+                  <javaTimeTypes>true</javaTimeTypes>
+                  <records>true</records>
+                  <pojos>false</pojos>
+                  <daos>false</daos>
+                  <deprecated>false</deprecated>
+                  <fluentSetters>true</fluentSetters>
+                  <generatedAnnotation>false</generatedAnnotation>
+                </generate>
+                <target>
+                  <packageName>org.chatsim.common.jooq</packageName>
+                  <directory>src/main/java</directory>
+                </target>
+              </generator>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+
 </project>
